@@ -1,16 +1,31 @@
-# Observatorio de Derechos Culturales (ODC) · reserve copy
+# Observatorio de Derechos Culturales
 
-Static, read-only copy of **[https://www.cubaodc.org](https://www.cubaodc.org)** — 12 pages, generated on 2026-12-19.
+**Copia de reserva estática del sitio [cubaodc.org](https://www.cubaodc.org)**
 
-It exists as a fallback: if the main site is unavailable, this copy keeps the content reachable.
+[![Copia en GitHub Pages](https://img.shields.io/badge/ver%20la%20copia-GitHub%20Pages-6b2f9b?style=for-the-badge&logo=github)](https://patchamama.github.io/cubaodc.org/)
+[![Sitio en producción](https://img.shields.io/badge/sitio%20en%20producci%C3%B3n-cubaodc.org-241038?style=for-the-badge)](https://www.cubaodc.org)
+[![Código fuente](https://img.shields.io/badge/c%C3%B3digo%20fuente-repositorio%20privado-555555?style=for-the-badge&logo=git&logoColor=white)](https://github.com/patchamama/ODC_Trabajo)
 
-| | |
+![WordPress](https://img.shields.io/badge/WordPress-Divi%205-21759b?style=flat-square&logo=wordpress&logoColor=white)
+![HTML estático](https://img.shields.io/badge/salida-HTML%20est%C3%A1tico-e34f26?style=flat-square&logo=html5&logoColor=white)
+![Páginas](https://img.shields.io/badge/p%C3%A1ginas-12-a46ac9?style=flat-square)
+![Actualizado](https://img.shields.io/badge/actualizado-2026--12--19-2e7d32?style=flat-square)
+[![Vigilancia](https://github.com/patchamama/cubaodc.org/actions/workflows/watch.yml/badge.svg)](https://github.com/patchamama/cubaodc.org/actions/workflows/watch.yml)
+
+## Enlaces
+
+| Recurso | Dirección |
 |---|---|
-| Live site (production) | https://www.cubaodc.org |
-| Sources (WordPress + Divi theme work, plugins, deploy scripts) | https://github.com/patchamama/ODC_Trabajo (private repository) |
+| Copia estática publicada | https://patchamama.github.io/cubaodc.org/ |
+| Sitio en producción | https://www.cubaodc.org |
+| Fuentes (acceso privado) | https://github.com/patchamama/ODC_Trabajo |
 
-## Notes
+## Para qué sirve
 
-- Every page and file here is generated automatically from the live site by `deploy-gh.sh` in the sources repository; do not edit by hand, changes are overwritten on the next deploy.
-- The contact form does not work in this copy (it needs the server); the page points to the live site and to contacto@cubaodc.org.
-- Pages are marked `noindex` so this copy does not compete with the live site in search engines.
+Mantiene el contenido accesible si el sitio principal no está disponible. Es de solo lectura.
+
+## Notas
+
+- Todo se genera automáticamente a partir del sitio en producción. No editar a mano: los cambios se sobrescriben.
+- El formulario de contacto no funciona en la copia; escribir a contacto@cubaodc.org.
+- Las páginas llevan `noindex` para no competir con el sitio principal en los buscadores.
