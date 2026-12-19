@@ -1,13 +1,13 @@
-# Watchdog trigger for the live site.
+# Watchdog trigger and status page for the live site.
 #
-#   GitHub (every 10 min) --> live site checks itself --> answers with the failover state
+#   GitHub (every 10 min) --> live site checks itself --> status LED + error log in the "status" branch
 #
-# The workflow decides nothing and changes nothing: it only asks for a check and reports the answer.
-#   green run: the site is serving normally
-#   red run:   the reserve copy is being served, or the site did not answer (GitHub e-mails the owner)
-#
-# GitHub may delay scheduled runs, and disables schedules in public repositories after 60 days without
-# activity (re-enable it in the Actions tab).
+# The workflow changes nothing on the site. It writes, in the orphan branch "status":
+#   status.svg   LED shown in the README, with the time of the last check
+#   errors.md    one entry each time the state goes from OK to error (repeated errors add nothing)
+#   state.json   last state, used to detect that change
+# The run fails (GitHub e-mails the owner) only on that same OK -> error change.
+# GitHub may delay schedules, and disables them in public repositories after 60 days without activity.
 name: watch
 on:
   schedule:
@@ -15,22 +15,113 @@ on:
     - cron: '*/10 * * * *'
   # manual run from the Actions tab
   workflow_dispatch: {}
-# the job needs no access to the repository
-permissions: {}
+permissions:
+  contents: write
+concurrency:
+  group: watch
 jobs:
   watch:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      ODC_WATCH_KEY: ${{ secrets.ODC_WATCH_KEY }}
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Check the live site
-        env:
-          ODC_WATCH_KEY: ${{ secrets.ODC_WATCH_KEY }}
+      # The key travels in a header and is stored as a repository secret.
+      - name: Ask the live site to check itself
         run: |
-          # No secret means the watchdog was never installed: nothing to check.
-          if [ -z "$ODC_WATCH_KEY" ]; then echo "watchdog not installed yet"; exit 0; fi
-          # Ask the site to check itself. The key travels in a header and is stored as a repository secret.
-          out="$(curl -sS --max-time 120 -H "X-ODC-Key: $ODC_WATCH_KEY" https://www.cubaodc.org/odc-watch.php)" || { echo "site unreachable"; exit 1; }
-          # Anything other than "off" (including an unreadable answer) fails the run.
-          state="$(printf '%s' "$out" | jq -r '.failover' 2>/dev/null)"
-          echo "failover: ${state:-unknown}"
-          [ "$state" = "off" ]
+          [ -n "$ODC_WATCH_KEY" ] || { echo "watchdog not installed yet"; exit 0; }
+          code="$(curl -sS --max-time 120 -o "$RUNNER_TEMP/watch.json" -w '%{http_code}' -H "X-ODC-Key: $ODC_WATCH_KEY" https://www.cubaodc.org/odc-watch.php)" || code=000
+          echo "$code" > "$RUNNER_TEMP/http"
+
+      - name: Load the previous status
+        run: |
+          [ -f "$RUNNER_TEMP/http" ] || exit 0
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$url" status >/dev/null; then
+            git clone -q --depth 1 --branch status "$url" status
+          else
+            git init -q -b status status && git -C status remote add origin "$url"
+          fi
+
+      - name: Update LED and error log
+        id: update
+        run: |
+          [ -d status ] || exit 0
+          cat > "$RUNNER_TEMP/status.py" <<'PY'
+          import datetime, json, os, zoneinfo
+          from xml.sax.saxutils import escape
+
+          tmp = os.environ['RUNNER_TEMP']
+          http = open(tmp + '/http').read().strip()
+          try:
+              report = json.load(open(tmp + '/watch.json'))
+              failover = report['failover']
+          except Exception:
+              report, failover = None, None
+          try:
+              old = json.load(open('state.json'))
+          except FileNotFoundError:
+              old = {'state': 'ok'}
+
+          # File names reported by the site are never published: only the kind of problem and how many files.
+          state, label, detail = 'ok', 'en línea', ''
+          if report is None or http != '200':
+              state, label = 'error', 'sin respuesta'
+              detail = 'El sitio no responde al chequeo' + (' (HTTP %s)' % http if http != '000' else ' (sin conexión)')
+          elif failover == 'integrity':
+              files = report.get('integrity')
+              state, label = 'error', 'respaldo por integridad'
+              detail = 'Archivos del servidor alterados' + (' (%d)' % len(files) if isinstance(files, list) else '')
+          elif failover == 'health' or report.get('health', 'ok') != 'ok':
+              state, label = 'error', 'fallo del sitio'
+              reason = report.get('health', 'desconocido')
+              reason = 'falta contenido esperado' if reason == 'expected content missing' else reason
+              detail = 'La portada no responde bien: %s' % reason
+          elif failover == 'manual' or report.get('gh_mode'):
+              state, label = 'maintenance', 'respaldo manual'
+          elif report.get('paused'):
+              state, label = 'maintenance', 'actualizando'
+
+          now = datetime.datetime.now(zoneinfo.ZoneInfo('America/Havana'))
+          new_error = state == 'error' and old.get('state') != 'error'
+          if new_error:
+              head = '# Registro de errores\n\nSolo se anota el paso de correcto a error. Hora de La Habana.\n\n| Día | Hora | Tipo | Detalle |\n|---|---|---|---|\n'
+              rows = open('errors.md').read() if os.path.exists('errors.md') else head
+              open('errors.md', 'w').write(rows + '| %s | %s | %s | %s |\n' % (now.strftime('%d-%m-%Y'), now.strftime('%H:%M'), label, detail.replace('|', '/')))
+          elif not os.path.exists('errors.md'):
+              open('errors.md', 'w').write('# Registro de errores\n\nSolo se anota el paso de correcto a error. Hora de La Habana.\n\n| Día | Hora | Tipo | Detalle |\n|---|---|---|---|\n')
+
+          # "maintenance" keeps the previous value so an error before and after it is not logged twice.
+          keep = old.get('state', 'ok') if state == 'maintenance' else state
+          json.dump({'state': keep, 'checked': now.isoformat(timespec='seconds')}, open('state.json', 'w'))
+
+          color = {'ok': '#2ecc40', 'error': '#ff4136', 'maintenance': '#ffb700'}[state]
+          text = 'cubaodc.org: %s · %s (La Habana)' % (label, now.strftime('%d-%m-%Y %H:%M'))
+          width = 44 + int(len(text) * 7.2)
+          open('status.svg', 'w').write(
+              '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="30" role="img" aria-label="%s">'
+              '<rect width="%d" height="30" rx="6" fill="#241038"/>'
+              '<circle cx="17" cy="15" r="7" fill="%s"/><circle cx="17" cy="15" r="10" fill="%s" opacity="0.25"/>'
+              '<text x="34" y="20" fill="#ffffff" font-family="Verdana,Geneva,sans-serif" font-size="12">%s</text></svg>'
+              % (width, escape(text), width, color, color, escape(text)))
+          print('state: %s (%s)' % (state, label))
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              out.write('new_error=%s\n' % ('yes' if new_error else 'no'))
+          PY
+          cd status && python3 "$RUNNER_TEMP/status.py"
+
+      # One single commit that is rewritten each time, so the branch history does not grow.
+      - name: Publish the status
+        run: |
+          [ -f status/status.svg ] || exit 0
+          cd status
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add status.svg errors.md state.json
+          if git rev-parse -q --verify HEAD >/dev/null; then git commit -q --amend -m "status: last check"; else git commit -q -m "status: last check"; fi
+          git push -q --force origin status
+
+      - name: Flag a new error
+        if: steps.update.outputs.new_error == 'yes'
+        run: |
+          echo "New error: see errors.md in the status branch"; exit 1
