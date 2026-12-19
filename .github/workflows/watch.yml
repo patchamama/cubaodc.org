@@ -1,0 +1,21 @@
+# Calls the watchdog on the live site. A red run (GitHub e-mails the owner) means failover is active or the site is unreachable.
+name: watch
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch: {}
+permissions: {}
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the live site
+        env:
+          ODC_WATCH_KEY: ${{ secrets.ODC_WATCH_KEY }}
+        run: |
+          if [ -z "$ODC_WATCH_KEY" ]; then echo "watchdog not installed yet"; exit 0; fi
+          out="$(curl -sS --max-time 120 -H "X-ODC-Key: $ODC_WATCH_KEY" https://www.cubaodc.org/odc-watch.php)" || { echo "site unreachable"; exit 1; }
+          state="$(printf '%s' "$out" | jq -r '.failover' 2>/dev/null)"
+          echo "failover: ${state:-unknown}"
+          [ "$state" = "off" ]

@@ -1,0 +1,62 @@
+/*
+ * ODC Contact Form - frontend. Everything is scoped under .odc-cf.
+ * Colours and font come from CSS custom properties set on the wrapper by the
+ * plugin (--odc-cf-*); the fallbacks below are the default ODC look.
+ */
+.odc-cf { width: 100%; max-width: 1280px; margin: 24px auto 0; padding: var(--odc-cf-pad, 0); box-sizing: border-box; border-radius: 6px; background: var(--odc-cf-bg, transparent); color: var(--odc-cf-text, #3b3b3b); font-family: var(--odc-cf-font, 'Poppins', Helvetica, Arial, sans-serif); }
+.odc-cf *, .odc-cf *::before, .odc-cf *::after { box-sizing: border-box; }
+.odc-cf .odc-cf-label { display: inline-block; font: 400 16px/1.4 var(--odc-cf-font, 'Poppins', Helvetica, Arial, sans-serif); color: var(--odc-cf-label, #000); }
+.odc-cf .odc-cf-req { color: var(--odc-cf-req, #a46ac9); }
+.odc-cf .odc-cf-control { max-width: 100%; border: 3px solid var(--odc-cf-border, #a46ac9); border-radius: 4px; background: var(--odc-cf-field-bg, #fff); color: var(--odc-cf-field-text, #3b3b3b); padding: 8px 12px; font: 400 16px/1.4 var(--odc-cf-font, 'Poppins', Helvetica, Arial, sans-serif); }
+.odc-cf textarea.odc-cf-control { width: 100%; resize: vertical; }
+.odc-cf select.odc-cf-control { min-width: 12em; }
+.odc-cf .odc-cf-control:focus { outline: 2px solid var(--odc-cf-border, #a46ac9); outline-offset: 2px; }
+.odc-cf .odc-cf-check { width: 20px; height: 20px; padding: 0; accent-color: var(--odc-cf-border, #a46ac9); vertical-align: middle; }
+.odc-cf .odc-cf-help { display: block; margin-top: 4px; font: 300 14px/1.4 var(--odc-cf-font, 'Poppins', Helvetica, Arial, sans-serif); color: var(--odc-cf-help, #5c5c5c); }
+.odc-cf .odc-cf-error { display: block; margin-top: 4px; font: 400 14px/1.4 var(--odc-cf-font, 'Poppins', Helvetica, Arial, sans-serif); color: var(--odc-cf-error, #b32d2e); }
+.odc-cf .odc-cf-control[aria-invalid="true"] { border-color: var(--odc-cf-error, #b32d2e); }
+.odc-cf .odc-cf-submit { border: 3px solid var(--odc-cf-border, #a46ac9); border-radius: 4px; background: var(--odc-cf-btn-bg, #fff); color: var(--odc-cf-btn-text, #3b3b3b); padding: 8px 24px; font: 400 18px var(--odc-cf-font, 'Poppins', Helvetica, Arial, sans-serif); cursor: pointer; }
+.odc-cf .odc-cf-submit:hover, .odc-cf .odc-cf-submit:focus { background: var(--odc-cf-btn-hover-bg, #a46ac9); color: var(--odc-cf-btn-hover-text, #fff); }
+.odc-cf .odc-cf-submit[disabled] { opacity: .6; cursor: wait; }
+.odc-cf .odc-cf-status:empty { display: none; }
+.odc-cf .odc-cf-status { margin: 0 0 16px; padding: 10px 14px; border: 3px solid var(--odc-cf-border, #a46ac9); border-radius: 6px; font: 400 16px/1.4 var(--odc-cf-font, 'Poppins', Helvetica, Arial, sans-serif); }
+.odc-cf .odc-cf-status.is-error { border-color: var(--odc-cf-error, #b32d2e); color: var(--odc-cf-error, #b32d2e); }
+
+/* Honeypot: off-screen. */
+.odc-cf .odc-cf-hp { position: absolute !important; left: -9999px !important; top: auto; width: 1px; height: 1px; overflow: hidden; }
+
+/* Row layouts */
+.odc-cf .odc-cf-row { margin: 0 0 14px; }
+.odc-cf .odc-cf-row--stacked .odc-cf-label { display: block; margin-bottom: 4px; }
+.odc-cf .odc-cf-row--stacked input.odc-cf-control:not(.odc-cf-check):not(.odc-cf-answer) { width: 100%; }
+.odc-cf .odc-cf-row--inline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+/* Explicit width: size="40" renders 359px in Chrome but 598-628px in Firefox/Safari. */
+.odc-cf .odc-cf-row--inline input.odc-cf-control:not(.odc-cf-check):not(.odc-cf-answer) { width: min(100%, 22.5em); }
+.odc-cf .odc-cf-row--inline .odc-cf-help, .odc-cf .odc-cf-row--inline .odc-cf-error { flex-basis: 100%; }
+
+/* 1. Table */
+.odc-cf .odc-cf-table { width: 100%; border-collapse: collapse; border: 0; }
+.odc-cf .odc-cf-table th, .odc-cf .odc-cf-table td { border: 0; padding: 6px 10px 10px 0; vertical-align: top; text-align: left; background: transparent; color: inherit; }
+.odc-cf .odc-cf-table th { width: 30%; font-weight: 400; }
+.odc-cf .odc-cf-table .odc-cf-label { padding-top: 10px; }
+
+/* 4. Two columns */
+.odc-cf .odc-cf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; }
+.odc-cf .odc-cf-cell--full { grid-column: 1 / -1; }
+.odc-cf .odc-cf-cell .odc-cf-label { display: block; margin-bottom: 4px; }
+.odc-cf .odc-cf-cell input.odc-cf-control:not(.odc-cf-check):not(.odc-cf-answer) { width: 100%; }
+.odc-cf .odc-cf-cell--full .odc-cf-label { display: inline; }
+.odc-cf .odc-cf-cell--full .odc-cf-check + .odc-cf-help { display: block; }
+
+@media (max-width: 640px) {
+  .odc-cf .odc-cf-grid { grid-template-columns: minmax(0, 1fr); }
+  .odc-cf .odc-cf-table, .odc-cf .odc-cf-table tbody, .odc-cf .odc-cf-table tr, .odc-cf .odc-cf-table th, .odc-cf .odc-cf-table td { display: block; width: 100%; }
+  .odc-cf .odc-cf-table .odc-cf-label { padding-top: 0; }
+  .odc-cf .odc-cf-control { width: 100%; }
+  .odc-cf .odc-cf-check { width: 20px; }
+}
+
+/* Language links */
+.odc-cf .odc-cf-switch { margin: 0 0 12px; font: 400 14px/1.4 var(--odc-cf-font, 'Poppins', Helvetica, Arial, sans-serif); }
+.odc-cf .odc-cf-switch a { color: inherit; text-decoration: underline; }
+.odc-cf .odc-cf-switch a.is-current { font-weight: 600; text-decoration: none; }
