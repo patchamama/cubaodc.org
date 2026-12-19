@@ -1,9 +1,21 @@
-# Calls the watchdog on the live site. A red run (GitHub e-mails the owner) means failover is active or the site is unreachable.
+# Watchdog trigger for the live site.
+#
+#   GitHub (every 10 min) --> live site checks itself --> answers with the failover state
+#
+# The workflow decides nothing and changes nothing: it only asks for a check and reports the answer.
+#   green run: the site is serving normally
+#   red run:   the reserve copy is being served, or the site did not answer (GitHub e-mails the owner)
+#
+# GitHub may delay scheduled runs, and disables schedules in public repositories after 60 days without
+# activity (re-enable it in the Actions tab).
 name: watch
 on:
   schedule:
+    # every 10 minutes (UTC)
     - cron: '*/10 * * * *'
+  # manual run from the Actions tab
   workflow_dispatch: {}
+# the job needs no access to the repository
 permissions: {}
 jobs:
   watch:
@@ -14,8 +26,11 @@ jobs:
         env:
           ODC_WATCH_KEY: ${{ secrets.ODC_WATCH_KEY }}
         run: |
+          # No secret means the watchdog was never installed: nothing to check.
           if [ -z "$ODC_WATCH_KEY" ]; then echo "watchdog not installed yet"; exit 0; fi
+          # Ask the site to check itself. The key travels in a header and is stored as a repository secret.
           out="$(curl -sS --max-time 120 -H "X-ODC-Key: $ODC_WATCH_KEY" https://www.cubaodc.org/odc-watch.php)" || { echo "site unreachable"; exit 1; }
+          # Anything other than "off" (including an unreadable answer) fails the run.
           state="$(printf '%s' "$out" | jq -r '.failover' 2>/dev/null)"
           echo "failover: ${state:-unknown}"
           [ "$state" = "off" ]

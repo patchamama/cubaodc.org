@@ -24,6 +24,29 @@
 
 Mantiene el contenido accesible si el sitio principal no está disponible. Es de solo lectura.
 
+## Cómo funciona el respaldo automático
+
+Un flujo de GitHub Actions ([watch.yml](.github/workflows/watch.yml)) pide cada 10 minutos al sitio que se revise a sí mismo. Si el sitio detecta un problema, sirve la copia estática en lugar de WordPress.
+
+```mermaid
+flowchart TD
+    A[GitHub Actions<br/>cada 10 minutos] -->|petición autenticada| B{Responde el sitio?}
+    B -->|No| F[Ejecución en rojo<br/>GitHub avisa por correo]
+    B -->|Sí| C[El sitio comprueba<br/>su propio estado]
+    C --> D{Hay un problema?}
+    D -->|No| E[Sitio normal<br/>ejecución en verde]
+    D -->|Sí| G[El hosting sirve<br/>la copia estática]
+    G --> F
+    G -.->|página que falte| H[Copia en GitHub Pages]
+```
+
+| Resultado de la ejecución | Significado |
+|---|---|
+| Verde | El sitio funciona con normalidad |
+| Rojo | El respaldo está activo o el sitio no responde |
+
+Si todo el hosting deja de responder, el respaldo local no puede actuar: esta copia en GitHub Pages sigue disponible en su propia dirección.
+
 ## Notas
 
 - Todo se genera automáticamente a partir del sitio en producción. No editar a mano: los cambios se sobrescriben.
