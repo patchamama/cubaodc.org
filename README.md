@@ -13,7 +13,7 @@ Probar la copia directamente en producción: **https://cubaodc.org/gh.html** · 
 ![WordPress](https://img.shields.io/badge/WordPress-Divi%205-21759b?style=flat-square&logo=wordpress&logoColor=white)
 ![HTML estático](https://img.shields.io/badge/salida-HTML%20est%C3%A1tico-e34f26?style=flat-square&logo=html5&logoColor=white)
 ![Páginas](https://img.shields.io/badge/p%C3%A1ginas-12-a46ac9?style=flat-square)
-![Actualizado](https://img.shields.io/badge/actualizado-2026--12--19-2e7d32?style=flat-square)
+![Actualizado](https://img.shields.io/badge/actualizado-2026--12--22-2e7d32?style=flat-square)
 
 ## Enlaces
 
